@@ -197,15 +197,6 @@
         .btn-warning:hover {
             background: #e0a800;
         }
-
-        .btn-info {
-            background: #17a2b8;
-            color: white;
-        }
-
-        .btn-info:hover {
-            background: #138496;
-        }
         
         .form-group {
             margin-bottom: 20px;
@@ -529,7 +520,6 @@
                 <div class="camera-controls">
                     <button class="btn btn-success" onclick="startCamera()">▶️ Iniciar Cámara</button>
                     <button class="btn btn-danger" onclick="stopCamera()">⏹️ Detener Cámara</button>
-                    <button class="btn btn-info" onclick="switchCamera()" id="switchCameraBtn" disabled>🔄 Cambiar Cámara</button>
                 </div>
 
                 <div id="cameraStatus" class="camera-status inactive">
@@ -639,7 +629,6 @@
         let isCloudConnected = false;
         let html5QrCode = null;
         let isCameraActive = false;
-        let currentCamera = 'environment'; // 'environment' = trasera, 'user' = frontal
 
         window.onload = function() {
             loadData();
@@ -671,14 +660,13 @@
             };
 
             html5QrCode.start(
-                { facingMode: currentCamera },
+                { facingMode: "user" }, // Usa la cámara frontal (selfie)
                 config,
                 onScanSuccess,
                 onScanError
             ).then(() => {
                 isCameraActive = true;
                 updateCameraStatus(true);
-                document.getElementById('switchCameraBtn').disabled = false;
                 showStatus('✅ Cámara iniciada correctamente', 'success');
             }).catch(err => {
                 console.error('Error al iniciar cámara:', err);
@@ -696,42 +684,9 @@
             html5QrCode.stop().then(() => {
                 isCameraActive = false;
                 updateCameraStatus(false);
-                document.getElementById('switchCameraBtn').disabled = true;
                 showStatus('🛑 Cámara detenida', 'info');
             }).catch(err => {
                 console.error('Error al detener cámara:', err);
-            });
-        }
-
-        function switchCamera() {
-            if (!isCameraActive) {
-                showStatus('⚠️ Inicie la cámara primero', 'info');
-                return;
-            }
-
-            currentCamera = currentCamera === 'environment' ? 'user' : 'environment';
-            
-            html5QrCode.stop().then(() => {
-                const config = {
-                    fps: 10,
-                    qrbox: { width: 250, height: 250 },
-                    aspectRatio: 1.0
-                };
-
-                return html5QrCode.start(
-                    { facingMode: currentCamera },
-                    config,
-                    onScanSuccess,
-                    onScanError
-                );
-            }).then(() => {
-                const cameraName = currentCamera === 'environment' ? 'trasera' : 'frontal';
-                updateCameraStatus(true);
-                showStatus(`🔄 Cambiado a cámara ${cameraName}`, 'success');
-            }).catch(err => {
-                console.error('Error al cambiar cámara:', err);
-                showStatus('❌ Error al cambiar de cámara: ' + err, 'error');
-                currentCamera = currentCamera === 'environment' ? 'user' : 'environment';
             });
         }
 
@@ -740,15 +695,14 @@
         }
 
         function onScanError(errorMessage) {
-            // Los errores de escaneo son normales
+            // Los errores de escaneo son normales cuando no hay código en la vista
         }
 
         function updateCameraStatus(active) {
             const statusDiv = document.getElementById('cameraStatus');
             if (active) {
-                const cameraName = currentCamera === 'environment' ? 'trasera' : 'frontal';
                 statusDiv.className = 'camera-status active';
-                statusDiv.textContent = `✅ Cámara ${cameraName} activa - Escanee el código`;
+                statusDiv.textContent = '✅ Cámara activa - Escanee el código';
             } else {
                 statusDiv.className = 'camera-status inactive';
                 statusDiv.textContent = '📷 Cámara detenida';
